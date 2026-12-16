@@ -1,6 +1,6 @@
 # Modern Go Features
 
-Target **Go 1.27.3**. Use modern features where they improve clarity and correctness.
+Target **Go 1.27.5**. Use modern features where they improve clarity and correctness.
 
 ## Go 1.26 Features Used by the Project
 

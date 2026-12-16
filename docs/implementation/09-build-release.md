@@ -83,7 +83,7 @@ Checklist:
 2. **`{{.CommitDate}}`** not `{{.Date}}` — build timestamp is deterministic from git history.
 3. **`mod_timestamp: "{{.CommitTimestamp}}"`** — file modification times in archives are deterministic.
 4. **`CGO_ENABLED=1`** — macOS builds link the system frameworks used by native resources.
-5. **Pin Go version** in `go.mod` (`go 1.27.3`) and `.mise.toml`, which CI uses.
+5. **Pin Go version** in `go.mod` (`go 1.27.5`) and `.mise.toml`, which CI uses.
 
 ## Development Build
 
@@ -99,56 +99,14 @@ goreleaser check
 goreleaser build --snapshot --clean
 ```
 
-## CI Pipeline
+## CI and release checks
 
-```yaml
-# .github/workflows/ci.yml
-name: CI
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - run: go test -race -coverprofile=cover.out ./...
-      - run: go vet ./...
-
-  release:
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - uses: goreleaser/goreleaser-action@v6
-        with:
-          args: release --clean
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-```
-
-## Tool Directives in go.mod
-
-Track build/dev tools in `go.mod` (Go 1.24+):
-
-```
-tool (
-    github.com/goreleaser/goreleaser/v2
-    golang.org/x/vuln/cmd/govulncheck
-)
-```
-
-Run with `go tool goreleaser`, `go tool govulncheck ./...`.
+Both [CI](../../.github/workflows/ci.yml) and the [release workflow](../../.github/workflows/release.yml)
+run on macOS with the tools pinned in [`.mise.toml`](../../.mise.toml).
+They run `go mod tidy` and fail if `go.mod` or `go.sum` changes, then run
+`mise run lint`, `mise run test` (with the race detector), and `mise run vuln`.
+For version tags, the release workflow runs `goreleaser release --clean` only
+after all checks pass.
 
 ## `go fix` Modernizers
 
